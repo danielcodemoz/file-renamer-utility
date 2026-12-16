@@ -237,9 +237,21 @@ def main(argv: list[str] | None = None) -> int:
         print("\nNada a fazer.")
         return 0
 
-    feitos = 0
+    destinos: dict[str, list[str]] = {}
     for antigo, novo in mapeamento:
         if antigo == novo:
+            continue
+        destinos.setdefault(novo, []).append(antigo)
+    bloqueados = {nome for nomes in destinos.values() if len(nomes) > 1 for nome in nomes}
+    if bloqueados:
+        print("Aviso: colisão dentro do lote — estes ficheiros não são renomeados:")
+        for novo, nomes in destinos.items():
+            if len(nomes) > 1:
+                print(f"  destino «{novo}» ← {', '.join(nomes)}")
+
+    feitos = 0
+    for antigo, novo in mapeamento:
+        if antigo == novo or antigo in bloqueados:
             continue
         origem = os.path.join(pasta, antigo)
         destino = os.path.join(pasta, novo)

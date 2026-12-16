@@ -6,7 +6,7 @@ Laboratório de Daniel Marcos (Maputo) — não é um produto de cliente. Pré-v
 
 ## Ferramenta web
 
-Cola uma lista de nomes ou escolhe ficheiros no browser. **Só se lê o nome** — o conteúdo nunca é carregado nem enviado.
+Cola uma lista de nomes, escolhe ficheiros ou larga-os na página. **Só se lê o nome** (e, se pedires, a data de modificação) — o conteúdo nunca é carregado nem enviado. «Desambiguar duplicados» acrescenta `-2`, `-3`… antes da extensão. A tabela desliza em ecrãs estreitos.
 
 - Modos combináveis (barra de opções)
 - Contagem de ficheiros e de nomes que realmente mudam
@@ -17,7 +17,7 @@ Cola uma lista de nomes ou escolhe ficheiros no browser. **Só se lê o nome** �
 
 ## CLI (Python)
 
-O script `file_renamer.py` aplica as mesmas regras e **renomeia de verdade** os ficheiros duma pasta. Usa `--simular` para ver o mapeamento sem escrever.
+O script `file_renamer.py` aplica as mesmas regras e **renomeia de verdade** os ficheiros duma pasta. Se dois ficheiros do mesmo lote ficarem com o mesmo nome, nenhum deles é renomeado. Usa `--simular` para ver o mapeamento sem escrever. `python test_renamer.py` cobre a colisão e a simulação.
 
 ```bash
 python file_renamer.py --help
