@@ -222,7 +222,8 @@
     .pill.same { color: var(--ok); }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem; }
     .toast { color: var(--ok); font-size: 0.88rem; min-height: 1.2em; margin: 0.35rem 0 0; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .table-wrap { overflow-x: auto; max-width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; min-width: 520px; }
     th, td { text-align: left; padding: 0.55rem 0.45rem; border-bottom: 1px solid var(--line); word-break: break-all; vertical-align: top; }
     th { color: var(--muted); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
     td.new { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -280,6 +281,7 @@
       <div class="file-row">
         <label for="picker" class="hint" style="margin:0">Escolher ficheiros</label>
         <input type="file" id="picker" multiple />
+        <label class="opt"><input type="checkbox" id="opt-date" /> Data do ficheiro (YYYY-MM-DD). Só quando o nome veio de um ficheiro escolhido ou largado; nomes colados ficam sem data.</label>
         <button type="button" class="btn-ghost" id="examples">Preencher exemplos</button>
         <button type="button" class="btn-ghost" id="clear">Limpar lista</button>
       </div>
@@ -345,17 +347,21 @@
     <div class="card">
       <h2>Pré-visualização</h2>
       <div class="stats" id="stats" hidden></div>
+      <p class="hint" id="date-note"></p>
       <div class="actions">
         <button class="btn-gold" type="button" id="copy">Copiar nomes novos</button>
         <button type="button" id="download">Descarregar mapeamento TSV</button>
+        <button type="button" id="dedupe">Desambiguar duplicados</button>
       </div>
       <p class="toast" id="toast" role="status"></p>
+      <div class="table-wrap">
       <table>
         <thead>
           <tr><th>Original</th><th>Novo</th><th>Estado</th></tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
+      </div>
     </div>
   </main>
   <footer class="site-footer">
@@ -393,6 +399,7 @@
       var hasDot = i > 0 && i < name.length - 1;
       return { stem: hasDot ? name.slice(0, i) : name, ext: hasDot ? name.slice(i) : "" };
     }
+    var picked = [];
     function opts() {
       return {
         slugify: document.getElementById("opt-slugify").checked,
@@ -405,8 +412,17 @@
         caso: document.getElementById("case").value,
         prefix: document.getElementById("prefix").value || "",
         suffix: document.getElementById("suffix").value || "",
-        lowerExt: document.getElementById("ext-mode").value === "lower"
+        lowerExt: document.getElementById("ext-mode").value === "lower",
+        useDate: document.getElementById("opt-date").checked,
+        dates: picked
       };
+    }
+    function datePrefixFor(name, o, index) {
+      if (!o.useDate || !o.dates || !o.dates[index] || o.dates[index].name !== name) return "";
+      var d = new Date(o.dates[index].ms);
+      if (isNaN(d.getTime())) return "";
+      var z = function (n) { return String(n).padStart(2, "0"); };
+      return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_";
     }
     function applyName(name, o, index) {
       var work = name;
@@ -427,7 +443,7 @@
         num = n + "_";
       }
       if (o.lowerExt) ext = ext.toLowerCase();
-      return o.prefix + num + stem + o.suffix + ext;
+      return datePrefixFor(name, o, index) + o.prefix + num + stem + o.suffix + ext;
     }
     function lines() {
       return document.getElementById("raw").value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
@@ -438,6 +454,15 @@
       var tb = document.getElementById("tbody");
       var stats = document.getElementById("stats");
       tb.innerHTML = "";
+      var dateNote = document.getElementById("date-note");
+      if (dateNote) {
+        if (o.useDate) {
+          var withDate = names.filter(function (n, i) { return datePrefixFor(n, o, i); }).length;
+          dateNote.textContent = withDate
+            ? (withDate + " nome(s) com data do ficheiro. Os outros foram colados e ficam sem data.")
+            : "Nenhum nome desta lista veio de um ficheiro escolhido — a data não se aplica.";
+        } else dateNote.textContent = "";
+      }
       if (!names.length) {
         stats.hidden = true;
         tb.innerHTML = '<tr><td colspan="3"><div class="empty-box"><strong>Nenhum nome ainda</strong>Cola uma lista, escolhe ficheiros ou carrega em «Preencher exemplos».</div></td></tr>';
@@ -506,17 +531,53 @@
       document.getElementById(id).addEventListener("input", preview);
       document.getElementById(id).addEventListener("change", preview);
     });
-    ["opt-slugify","opt-find","opt-num"].forEach(function (id) {
+    ["opt-slugify","opt-find","opt-num","opt-date"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", preview);
     });
+    function takeFiles(files) {
+      picked = files.map(function (f) { return { name: f.name, ms: f.lastModified }; });
+      document.getElementById("raw").value = picked.map(function (f) { return f.name; }).join("\n");
+      preview();
+    }
     document.getElementById("picker").addEventListener("change", function (e) {
       var files = Array.from(e.target.files || []);
       if (!files.length) return;
-      var names = files.map(function (f) { return f.name; });
-      var ta = document.getElementById("raw");
-      var existing = ta.value.trim();
-      ta.value = (existing ? existing + "\n" : "") + names.join("\n");
+      takeFiles(files);
       e.target.value = "";
+    });
+    document.body.addEventListener("dragover", function (e) { e.preventDefault(); });
+    document.body.addEventListener("drop", function (e) {
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      takeFiles(Array.from(e.dataTransfer.files));
+    });
+    document.getElementById("dedupe").addEventListener("click", function () {
+      var o = opts();
+      var names = lines();
+      if (!names.length) return;
+      var proposed = names.map(function (n, i) { return applyName(n, o, i); });
+      var used = {};
+      var unique = proposed.map(function (name) {
+        var candidate = name;
+        var n = 2;
+        while (used[candidate]) {
+          var parts = splitName(name);
+          candidate = parts.stem + "-" + n + parts.ext;
+          n++;
+        }
+        used[candidate] = true;
+        return candidate;
+      });
+      picked = [];
+      document.getElementById("opt-slugify").checked = false;
+      document.getElementById("opt-find").checked = false;
+      document.getElementById("opt-num").checked = false;
+      document.getElementById("opt-date").checked = false;
+      document.getElementById("case").value = "nenhum";
+      document.getElementById("prefix").value = "";
+      document.getElementById("suffix").value = "";
+      document.getElementById("raw").value = unique.join("\n");
+      document.getElementById("toast").textContent = "Lista substituída por nomes únicos. As regras foram desligadas para não voltar a alterar.";
       preview();
     });
     document.getElementById("examples").addEventListener("click", function () {
