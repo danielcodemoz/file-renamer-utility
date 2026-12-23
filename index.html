@@ -259,7 +259,9 @@
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
-  </style>
+  html[data-theme="light"]{--accent:#4F46A5;--bg:#F6F5FC;--accent-dim:#EDE9FE;--header-wash:#EDE9FE} h1{font-size:clamp(1.7rem,3vw,2.4rem)} button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px} .site-header{flex-wrap:wrap} 
+.card{border-radius:18px;border-top:3px solid var(--accent)} table{font-size:.92rem} td{overflow-wrap:anywhere} .privacy{border-left:4px solid var(--accent)} textarea{resize:vertical} 
+*{scrollbar-color:var(--muted) var(--bg);scrollbar-width:thin} @media(max-width:520px){.header-right{flex-wrap:wrap}.site-footer{overflow-wrap:anywhere} button{min-height:40px}} </style>
 </head>
 <body>
   <header class="site-header">
@@ -435,7 +437,7 @@
       else if (o.caso === "maiusculas") stem = stem.toUpperCase();
       else if (o.caso === "titulo") stem = titleCase(stem);
       var start = isFinite(o.start) ? o.start : 1;
-      var pad = isFinite(o.pad) && o.pad > 0 ? o.pad : 3;
+      var pad = isFinite(o.pad) && o.pad > 0 ? Math.min(12, o.pad) : 3;
       var num = "";
       if (o.numbering) {
         var n = String(start + index);
@@ -471,9 +473,9 @@
       var out = names.map(function (n, i) {
         return { old: n, neu: applyName(n, o, i) };
       });
-      var counts = {};
+      var counts = Object.create(null);
       out.forEach(function (row) {
-        counts[row.neu] = (counts[row.neu] || 0) + 1;
+        counts[row.neu.toLowerCase()] = (counts[row.neu.toLowerCase()] || 0) + 1;
       });
       var changed = 0;
       out.forEach(function (row) {
@@ -486,7 +488,7 @@
         b.textContent = row.neu;
         var c = document.createElement("td");
         var st = document.createElement("span");
-        var dup = counts[row.neu] > 1;
+        var dup = counts[row.neu.toLowerCase()] > 1;
         if (dup) {
           st.className = "st st-dup";
           st.textContent = "Duplicado";
@@ -556,16 +558,16 @@
       var names = lines();
       if (!names.length) return;
       var proposed = names.map(function (n, i) { return applyName(n, o, i); });
-      var used = {};
+      var used = Object.create(null);
       var unique = proposed.map(function (name) {
         var candidate = name;
         var n = 2;
-        while (used[candidate]) {
+        while (used[candidate.toLowerCase()]) {
           var parts = splitName(name);
           candidate = parts.stem + "-" + n + parts.ext;
           n++;
         }
-        used[candidate] = true;
+        used[candidate.toLowerCase()] = true;
         return candidate;
       });
       picked = [];
@@ -581,10 +583,12 @@
       preview();
     });
     document.getElementById("examples").addEventListener("click", function () {
+      picked = [];
       document.getElementById("raw").value = SAMPLE;
       preview();
     });
     document.getElementById("clear").addEventListener("click", function () {
+      picked = [];
       document.getElementById("raw").value = "";
       document.getElementById("toast").textContent = "";
       preview();
