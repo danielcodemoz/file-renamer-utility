@@ -285,7 +285,14 @@ main :is(.panel,.card){min-width:0}
 <style>
 label.opt:has(#opt-date){display:flex;align-items:flex-start;gap:.65rem;line-height:1.5}
 #opt-date{width:1.15rem;height:1.15rem;margin:.1rem 0 0;flex:none;accent-color:var(--accent)}
-</style></head>
+</style><style>
+.site-header{backdrop-filter:blur(16px);gap:10px}.header-right{gap:8px;align-items:center}main h1{letter-spacing:-.042em;line-height:1.13;text-wrap:balance}.lead{max-width:70ch;line-height:1.65}.card{border-radius:16px;box-shadow:0 5px 22px #13273e0b}.btn,.btn-ghost,.btn-gold{min-height:38px}main :is(input,select,textarea){max-width:100%;min-width:0}main :is(.card,.panel){min-width:0}@media(max-width:540px){.site-header{flex-wrap:wrap}.header-right{flex-wrap:wrap;justify-content:flex-end}main h1{font-size:clamp(1.7rem,7vw,2.2rem)}main .card{padding:14px}.toolbar,.actions{flex-wrap:wrap}}
+#raw{line-height:1.75;padding:16px;background:var(--bg);font:500 .93rem/1.75 Consolas,monospace}.opt:focus-within,.opt:has(input:checked){border-color:var(--accent);background:var(--accent-dim)}.opt-k{letter-spacing:.04em}.file-row{gap:10px}#find-name{min-height:40px}#tbody td{padding-block:12px;overflow-wrap:anywhere}#tbody tr:hover{outline:1px solid var(--accent);outline-offset:-1px}
+:is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--accent,#879efa);outline-offset:3px}
+@media(pointer:coarse){button:not(.cell){min-height:40px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
+</style>
+</head>
 <body>
   <header class="site-header">
     <a class="brand" href="https://danielpro.dev">Daniel Marcos <span>· Labs</span></a>
