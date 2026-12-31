@@ -292,6 +292,41 @@ label.opt:has(#opt-date){display:flex;align-items:flex-start;gap:.65rem;line-hei
 @media(pointer:coarse){button:not(.cell){min-height:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
 </style>
+<style>
+#raw,main td{font: .94rem/1.6 ui-monospace,Consolas,monospace}main td{overflow-wrap:anywhere}#tbody tr:hover{background:var(--header-wash)}#toast{line-height:1.5}main button:disabled{opacity:.54}
+</style>
+<style>
+/* Compact workspace, with the main controls above the fold. */
+html[data-theme="light"]{--accent:#365a94;--muted:#4b5e70;--line:#d8e0e8}
+html[data-theme="dark"]{--muted:#b3c3d6;--line:#354255}
+body{font-variant-numeric:tabular-nums}
+body main h1{font-size:clamp(1.78rem,3.6vw,2.95rem);line-height:1.1;letter-spacing:-.044em;margin:0 0 .45rem;text-wrap:balance;color:var(--text)}
+body main .lead{font-size:1rem;line-height:1.52;max-width:70ch;margin-bottom:1.2rem}
+body header{padding-block:.75rem}
+body main :is(input,select,textarea){accent-color:var(--accent)}
+body :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+body main .lab-tools{border-radius:10px;padding:.65rem .85rem;gap:.6rem}
+main button:not(:disabled),summary{cursor:pointer}
+main button:disabled{cursor:default}
+main :is(.card,.panel){box-shadow:0 2px 5px #0a20350a;overflow-wrap:anywhere}
+@media(max-width:600px){
+ body main .lead{font-size:.94rem}
+ body main :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:16px}
+ body main .lab-tools{align-items:stretch}
+ body main .lab-tools :is(input:not([type=checkbox]),select){flex:1 1 9rem}
+ body main .lab-tools button,body main .btn{min-height:42px}
+ .header-right>.muted{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
+
+button#copy::before{content:"";display:inline-block;vertical-align:-.16em;margin-right:.45em;width:1.1em;height:1.1em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%208h12v13H8zM4%2016V3h11%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+button#download::before{content:"";display:inline-block;vertical-align:-.16em;margin-right:.45em;width:1.1em;height:1.1em;background:currentColor;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v12m-5-5%205%205%205-5M4%2016v5h16v-5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+
+
+
+
+
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -309,7 +344,7 @@ label.opt:has(#opt-date){display:flex;align-items:flex-start;gap:.65rem;line-hei
     <div class="card">
       <h2>Lista</h2>
       <label for="raw">Nomes <span class="hint">(um por linha)</span></label>
-      <textarea id="raw" placeholder="Relatório Final.pdf&#10;Foto da Praia 02.JPG&#10;notas reunião.docx"></textarea>
+      <textarea id="raw" spellcheck="false" placeholder="Relatório Final.pdf&#10;Foto da Praia 02.JPG&#10;notas reunião.docx"></textarea>
       <div class="file-row">
         <label for="picker" class="hint" style="margin:0">Escolher ficheiros</label>
         <input type="file" id="picker" multiple />
@@ -504,6 +539,9 @@ label.opt:has(#opt-date){display:flex;align-items:flex-start;gap:.65rem;line-hei
     document.getElementById('find-name').oninput = reviewNames;
     document.getElementById('show-names').onchange = reviewNames;
     function preview() {
+      document.getElementById("toast").textContent = "";
+      const empty = !lines().length;
+      for (const id of ["copy","download"]) document.getElementById(id).disabled = empty;
       var o = opts();
       var names = lines();
       var tb = document.getElementById("tbody");
@@ -572,18 +610,17 @@ label.opt:has(#opt-date){display:flex;align-items:flex-start;gap:.65rem;line-hei
       t.value = text;
       document.body.appendChild(t);
       t.select();
-      document.execCommand("copy");
-      t.remove();
+      try { return document.execCommand("copy"); } catch { return false; } finally { t.remove(); }
     }
     function copyText(text, okMsg) {
       var toast = document.getElementById("toast");
       function ok() { toast.textContent = okMsg; }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(ok).catch(function () { fallbackCopy(text); ok(); });
-      } else {
-        fallbackCopy(text);
-        ok();
+      function fallback() {
+        if (fallbackCopy(text)) return ok();
+        toast.textContent = "Cópia bloqueada. Selecciona o resultado ou usa o botão de download.";
       }
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok).catch(fallback);
+      else fallback();
     }
     ["raw","prefix","suffix","find","replace","case","ext-mode","num-start","num-pad"].forEach(function (id) {
       document.getElementById(id).addEventListener("input", preview);
